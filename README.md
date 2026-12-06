@@ -94,6 +94,13 @@ docker run --rm -d -e JAVA_MIN_MEM=3G -e JAVA_MAX_MEM=3G \
 
 To enable RCON, add `-e ENABLE_RCON=true -e RCON_PASSWORD=<secret> [-e RCON_PORT=25575]` and publish the RCON port (default `-p 25575:25575`).
 
+Forge and Fabric images are published with a Minecraft-version tag and a tag that also includes the loader version.
+
+| Loader | Tag format | Example |
+| --- | --- | --- |
+| Forge | `forge-<minecraft-version>-<forge-version>` | `dm0275/minecraft-server:forge-1.20.1-47.4.29` |
+| Fabric | `fabric-<minecraft-version>-<fabric-loader-version>` | `dm0275/minecraft-server:fabric-1.20.1-0.16.9` |
+
 ## Building from Source
 The following tasks are available for building Minecraft server images:
 

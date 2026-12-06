@@ -96,29 +96,24 @@ vanillaVersions.forEachIndexed { index, serverConfig ->
     }
 }
 
-forgeVersions.forEachIndexed { index, serverConfig ->
-    var buildCmd = "docker buildx build --builder $dockerBuilder " +
+forgeVersions.forEach { serverConfig ->
+    val forgeTag = "${qname}:forge-${serverConfig.version}"
+    val latestTagArg = if (serverConfig.latest) " -t $latestTag" else ""
+    val buildCmd = "docker buildx build --builder $dockerBuilder " +
             "--platform=linux/amd64,linux/arm64 " +
             "--file forge/Dockerfile " +
             "--build-arg mc_version=${serverConfig.version} " +
             "--build-arg forge_version=${serverConfig.forgeVersion} " +
             "--build-arg java_version=${serverConfig.javaVersion} " +
-            "-t ${qname}:forge-${serverConfig.version}"
+            "-t $forgeTag -t $forgeTag-${serverConfig.forgeVersion}$latestTagArg"
 
     tasks.register("buildForge${serverConfig.version}", Exec::class.java) {
         group = "Minecraft"
         description = "Build Minecraft Forge server v${serverConfig.version} image (forge v${serverConfig.forgeVersion})"
         dependsOn("setupDockerBuilder")
 
-        if (serverConfig.latest) {
-            buildCmd += " -t $latestTag"
-        }
-
-        if (loadImages == "true") {
-            buildCmd += " --load"
-        }
-
-        commandLine = "$buildCmd .".split(" ")
+        val loadArg = if (loadImages == "true") " --load" else ""
+        commandLine = "$buildCmd$loadArg .".split(" ")
     }
 
     tasks.register("pushForge${serverConfig.version}", Exec::class.java) {
@@ -127,31 +122,27 @@ forgeVersions.forEachIndexed { index, serverConfig ->
         dependsOn("dockerLogin")
         dependsOn("setupDockerBuilder")
 
-        if (serverConfig.latest) {
-            buildCmd += " -t $latestTag"
-        }
         commandLine = "$buildCmd --push .".split(" ")
     }
 }
 
-fabricVersions.forEachIndexed { index, serverConfig ->
-    var buildCmd = "docker buildx build --builder $dockerBuilder " +
+fabricVersions.forEach { serverConfig ->
+    val fabricTag = "${qname}:fabric-${serverConfig.version}"
+    val latestTagArg = if (serverConfig.latest) " -t $latestTag" else ""
+    val buildCmd = "docker buildx build --builder $dockerBuilder " +
             "--platform=linux/amd64,linux/arm64 " +
             "--file fabric/Dockerfile " +
             "--build-arg mc_version=${serverConfig.version} " +
             "--build-arg fabric_version=${serverConfig.fabricVersion} " +
             "--build-arg fabric_installer_version=${serverConfig.fabricInstallerVersion} " +
             "--build-arg java_version=${serverConfig.javaVersion} " +
-            "-t ${qname}:fabric-${serverConfig.version}"
+            "-t $fabricTag -t $fabricTag-${serverConfig.fabricVersion}$latestTagArg"
 
     tasks.register("buildFabric${serverConfig.version}", Exec::class.java) {
         group = "Minecraft"
         description = "Build Minecraft Fabric server v${serverConfig.version} image (fabric v${serverConfig.fabricVersion})"
         dependsOn("setupDockerBuilder")
 
-        if (serverConfig.latest) {
-            buildCmd += " -t $latestTag"
-        }
         commandLine = "$buildCmd .".split(" ")
     }
 
@@ -161,9 +152,6 @@ fabricVersions.forEachIndexed { index, serverConfig ->
         dependsOn("dockerLogin")
         dependsOn("setupDockerBuilder")
 
-        if (serverConfig.latest) {
-            buildCmd += " -t $latestTag"
-        }
         commandLine = "$buildCmd --push .".split(" ")
     }
 }

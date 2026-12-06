@@ -12,6 +12,10 @@ jobs:
       matrix: ${{ steps.dataStep.outputs.matrix }}
     steps:
       - uses: actions/checkout@v1
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
       - id: dataStep
         run: |
           set -x
@@ -24,4 +28,8 @@ jobs:
       matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v1
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
       - run: ./gradlew ${{matrix.task}}

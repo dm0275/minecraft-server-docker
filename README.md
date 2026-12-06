@@ -100,16 +100,16 @@ The following tasks are available for building Minecraft server images:
 ```plaintext
 Minecraft tasks
 ---------------
-buildForge1.12.2 - Build Minecraft Forge server v1.12.2 image (forge v14.23.5.2859)
-buildForge1.13.2 - Build Minecraft Forge server v1.13.2 image (forge v25.0.223)
-buildForge1.14.4 - Build Minecraft Forge server v1.14.4 image (forge v28.2.26)
-buildForge1.15.2 - Build Minecraft Forge server v1.15.2 image (forge v31.2.57)
-buildForge1.16.5 - Build Minecraft Forge server v1.16.5 image (forge v36.2.42)
-buildForge1.18.2 - Build Minecraft Forge server v1.18.2 image (forge v40.2.21)
-buildForge1.19.2 - Build Minecraft Forge server v1.19.2 image (forge v43.3.0)
-buildForge1.19.3 - Build Minecraft Forge server v1.19.3 image (forge v44.1.0)
-buildForge1.20.1 - Build Minecraft Forge server v1.20.1 image (forge v47.3.6)
-buildForge1.20.4 - Build Minecraft Forge server v1.20.4 image (forge v49.0.22)
+buildForge1.12.2 - Build Minecraft Forge server v1.12.2 image
+buildForge1.13.2 - Build Minecraft Forge server v1.13.2 image
+buildForge1.14.4 - Build Minecraft Forge server v1.14.4 image
+buildForge1.15.2 - Build Minecraft Forge server v1.15.2 image
+buildForge1.16.5 - Build Minecraft Forge server v1.16.5 image
+buildForge1.18.2 - Build Minecraft Forge server v1.18.2 image
+buildForge1.19.2 - Build Minecraft Forge server v1.19.2 image
+buildForge1.19.3 - Build Minecraft Forge server v1.19.3 image
+buildForge1.20.1 - Build Minecraft Forge server v1.20.1 image
+buildForge1.20.4 - Build Minecraft Forge server v1.20.4 image
 buildVanilla1.13.2 - Build Minecraft server v1.13.2 image
 buildVanilla1.14.4 - Build Minecraft server v1.14.4 image
 buildVanilla1.15.2 - Build Minecraft server v1.15.2 image
@@ -119,3 +119,13 @@ buildVanilla1.18.1 - Build Minecraft server v1.18.1 image
 buildVanilla1.19.2 - Build Minecraft server v1.19.2 image
 buildVanilla1.19.3 - Build Minecraft server v1.19.3 image
 ```
+
+### Update Forge Versions
+
+Run the update task from the repository root with Java 17.
+
+```bash
+./gradlew updateForgeVersions
+```
+
+The task fetches the latest Forge build for each Minecraft version already listed in [config/forge-versions.yaml](config/forge-versions.yaml), updates its `forgeVersion` pin, and prints each change.

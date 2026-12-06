@@ -1,41 +1,41 @@
 serverList:
   - version: 1.12.2
     javaVersion: 8
-    forgeVersion: 14.23.5.2859
+    forgeVersion: 14.23.5.2864
   - version: 1.13.2
     javaVersion: 8
     forgeVersion: 25.0.223
   - version: 1.14.4
     javaVersion: 8
-    forgeVersion: 28.2.26
+    forgeVersion: 28.2.30
   - version: 1.15.2
     javaVersion: 8
-    forgeVersion: 31.2.57
+    forgeVersion: 31.2.62
   - version: 1.16.5
     javaVersion: 8
     forgeVersion: 36.2.42
   - version: 1.18.2
     javaVersion: 17
-    forgeVersion: 40.2.21
+    forgeVersion: 40.3.12
   - version: 1.19.2
     javaVersion: 17
-    forgeVersion: 43.3.0
+    forgeVersion: 43.5.2
   - version: 1.19.3
     javaVersion: 17
-    forgeVersion: 44.1.0
+    forgeVersion: 44.1.23
   - version: 1.20.1
     javaVersion: 17
-    forgeVersion: 47.3.6
+    forgeVersion: 47.4.29
   - version: 1.20.4
     javaVersion: 17
-    forgeVersion: 49.0.22
+    forgeVersion: 49.2.13
   - version: 1.20.6
     javaVersion: 17
-    forgeVersion: 50.1.14
+    forgeVersion: 50.2.15
   - version: 1.21.1
     javaVersion: 21
-    forgeVersion: 52.0.9
+    forgeVersion: 52.1.21
   - version: 1.21.4
     javaVersion: 21
     latest: true
-    forgeVersion: 54.0.12
+    forgeVersion: 54.1.22

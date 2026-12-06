@@ -1,3 +1,4 @@
+import com.fussionlabs.ForgeVersionUpdater
 import com.fussionlabs.Utils
 import com.fussionlabs.data.*
 import java.io.ByteArrayOutputStream
@@ -14,7 +15,8 @@ val vanillaDirectories = listOf("data/$worldName/world", "data/$worldName/mods")
 
 // Forge Config
 val forgeDirectories = listOf("data_forge/$worldName/world", "data_forge/$worldName/mods")
-val forgeVersions = Utils.readConfig(File("$projectDir/config/forge-versions.yaml"))
+val forgeConfigFile = file("config/forge-versions.yaml")
+val forgeVersions = Utils.readConfig(forgeConfigFile)
 
 // Fabric Config
 val fabricDirectories = listOf("data_fabric/$worldName/world", "data_fabric/$worldName/mods")
@@ -23,6 +25,19 @@ val fabricVersions = Utils.readConfig(File("$projectDir/config/fabric-versions.y
 tasks.register("test") {
     doLast {
         println(vanillaVersions)
+    }
+}
+
+tasks.register("updateForgeVersions") {
+    group = "Minecraft"
+    description = "Update the pinned Forge builds for the configured Minecraft versions"
+
+    doLast {
+        val changes = ForgeVersionUpdater.update(forgeConfigFile)
+        changes.forEach { logger.lifecycle(it) }
+        if (changes.isEmpty()) {
+            logger.lifecycle("All configured Forge builds are up to date.")
+        }
     }
 }
 

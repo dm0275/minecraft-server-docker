@@ -135,4 +135,15 @@ Run the update task from the repository root with Java 17.
 ./gradlew updateForgeVersions
 ```
 
-The task fetches the latest Forge build for each Minecraft version already listed in [config/forge-versions.yaml](config/forge-versions.yaml), updates its `forgeVersion` pin, and prints each change.
+The task checks each Minecraft version in [config/forge-versions.yaml](config/forge-versions.yaml) against the [Forge promotions feed](https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json) and updates its `forgeVersion` pin.
+
+The [Update Forge versions workflow](.github/workflows/update-forge.yml) runs every Friday at 9 AM Chicago time. You can also start it manually from GitHub Actions. Two jobs start from `master` and maintain separate draft PRs.
+
+| Gradle task | Proposed changes |
+| --- | --- |
+| `updateForgeVersions` | Update Forge builds for existing Minecraft versions. |
+| `discoverForgeVersions` | Add stable Minecraft releases newer than the newest configured release that have a Forge `latest` build. |
+
+Discovery uses [Mojang's release manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) and each release's server and Java metadata. It leaves older gaps, existing pins, and the Docker `latest` tag unchanged.
+
+Each job posts a summary and skips the PR step when the configuration is unchanged. When there are changes, the same report appears in the draft PR for review.

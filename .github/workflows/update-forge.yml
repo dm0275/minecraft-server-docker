@@ -14,8 +14,21 @@ concurrency: update-forge-versions
 
 jobs:
   update:
+    name: ${{ matrix.title }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Each proposal starts from a clean master checkout, even if both change the same file.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: updateForgeVersions
+            branch: codex/update-forge-versions
+            title: Update pinned Forge builds
+          - task: discoverForgeVersions
+            branch: codex/add-minecraft-versions
+            title: Add new Minecraft releases with Forge support
+
     steps:
       - uses: actions/checkout@v6
         with:
@@ -26,20 +39,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      - name: Fetch latest Forge builds
-        run: ./gradlew --no-daemon updateForgeVersions
+      - name: Check Forge versions
+        run: ./gradlew --no-daemon ${{ matrix.task }}
 
-      - name: Open or refresh the Forge update PR
+      - name: Summarize results and check for changes
+        id: check
+        run: |
+          cat build/forge-report.md >> "$GITHUB_STEP_SUMMARY"
+          changes=$(git status --porcelain -- config/forge-versions.yaml)
+          if [[ -n "$changes" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or refresh draft PR
+        if: steps.check.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
           base: master
-          branch: codex/update-forge-versions
+          branch: ${{ matrix.branch }}
           add-paths: config/forge-versions.yaml
-          commit-message: Update pinned Forge builds
-          title: Update pinned Forge builds
-          body: |
-            Updates Forge to the latest build for each configured Minecraft version.
-            Review the version changes and CI results before merging.
+          commit-message: ${{ matrix.title }}
+          title: ${{ matrix.title }}
+          body-path: build/forge-report.md
           draft: true
           delete-branch: true

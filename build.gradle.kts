@@ -1,6 +1,7 @@
 import com.fussionlabs.ForgeVersionUpdater
 import com.fussionlabs.Utils
 import com.fussionlabs.data.*
+import com.fussionlabs.forgeReport
 import java.io.ByteArrayOutputStream
 
 val dockerBuilder = "docker-builder"
@@ -28,18 +29,26 @@ tasks.register("test") {
     }
 }
 
-tasks.register("updateForgeVersions") {
-    group = "Minecraft"
-    description = "Update the pinned Forge builds for the configured Minecraft versions"
-
-    doLast {
-        val changes = ForgeVersionUpdater.update(forgeConfigFile)
-        changes.forEach { logger.lifecycle(it) }
-        if (changes.isEmpty()) {
-            logger.lifecycle("All configured Forge builds are up to date.")
+fun registerForgeCheck(
+    taskName: String,
+    heading: String,
+    check: ForgeVersionUpdater.(File) -> List<ForgeVersionUpdater.Check>
+) {
+    tasks.register(taskName) {
+        group = "Minecraft"
+        description = heading
+        doLast {
+            val report = forgeReport(heading, ForgeVersionUpdater().check(forgeConfigFile))
+            logger.lifecycle(report)
+            val reportFile = layout.buildDirectory.file("forge-report.md").get().asFile
+            reportFile.parentFile.mkdirs()
+            reportFile.writeText(report)
         }
     }
 }
+
+registerForgeCheck("updateForgeVersions", "Update pinned Forge builds", ForgeVersionUpdater::update)
+registerForgeCheck("discoverForgeVersions", "Discover new Minecraft releases with Forge support", ForgeVersionUpdater::discover)
 
 tasks.register("dockerLogin", Exec::class.java) {
     commandLine("bash", "-c", "printenv DOCKER_TOKEN | docker login -u ${'$'}DOCKER_USERNAME --password-stdin")

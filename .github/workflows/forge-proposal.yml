@@ -1,0 +1,90 @@
+name: Prepare Forge proposal
+
+on:
+  workflow_call:
+    inputs:
+      task:
+        required: true
+        type: string
+      branch:
+        required: true
+        type: string
+      title:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.report.outputs.changed }}
+      config: ${{ steps.report.outputs.config }}
+      report: ${{ steps.report.outputs.report }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Check Forge versions
+        run: bash .github/scripts/gradle-with-retry.sh "$GRADLE_TASK" --no-daemon
+        env:
+          GRADLE_TASK: ${{ inputs.task }}
+
+      - name: Summarize results and check for changes
+        id: report
+        run: |
+          cat build/forge-report.md >> "$GITHUB_STEP_SUMMARY"
+          changes=$(git status --porcelain -- config/forge-versions.yaml)
+          if [[ -n "$changes" ]]; then
+            # Pass only the proposed config and Markdown, never the build workspace.
+            config=$(base64 -w0 < config/forge-versions.yaml)
+            report=$(base64 -w0 < build/forge-report.md)
+            echo "config=$config" >> "$GITHUB_OUTPUT"
+            echo "report=$report" >> "$GITHUB_OUTPUT"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  propose:
+    needs: check
+    if: github.ref == 'refs/heads/master' && needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Restore proposal on the checked revision
+        env:
+          CONFIG: ${{ needs.check.outputs.config }}
+          REPORT: ${{ needs.check.outputs.report }}
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            echo "::error::master changed during the check. Rerun the workflow."
+            exit 1
+          fi
+          [[ -n "$CONFIG" && -n "$REPORT" ]]
+          printf '%s' "$CONFIG" | base64 --decode > config/forge-versions.yaml
+          printf '%s' "$REPORT" | base64 --decode > "$RUNNER_TEMP/forge-report.md"
+      - name: Open or refresh draft PR
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          base: master
+          branch: ${{ inputs.branch }}
+          add-paths: config/forge-versions.yaml
+          commit-message: ${{ inputs.title }}
+          title: ${{ inputs.title }}
+          body-path: ${{ runner.temp }}/forge-report.md
+          draft: true
+          delete-branch: true

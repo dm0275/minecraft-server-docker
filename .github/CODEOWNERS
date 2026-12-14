@@ -1,0 +1,16 @@
+# Automation, build tooling, image inputs and runtime scripts
+/.github/             @dm0275
+/build.gradle.kts     @dm0275
+/settings.gradle.kts  @dm0275
+/gradle.properties    @dm0275
+/buildSrc/            @dm0275
+/gradle/              @dm0275
+/gradlew              @dm0275
+/gradlew.bat          @dm0275
+/forge/               @dm0275
+/fabric/              @dm0275
+/vanilla/             @dm0275
+/files/               @dm0275
+/config/              @dm0275
+/docker-compose.yml   @dm0275
+/.dockerignore        @dm0275

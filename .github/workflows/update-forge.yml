@@ -7,16 +7,18 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency: update-forge-versions
 
 jobs:
   update:
     name: ${{ matrix.title }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    if: github.ref == 'refs/heads/master'
+    # The called workflow grants write access only to its PR job.
+    permissions:
+      contents: write
+      pull-requests: write
     # Each proposal starts from a clean master checkout, even if both change the same file.
     strategy:
       fail-fast: false
@@ -28,42 +30,8 @@ jobs:
           - task: discoverForgeVersions
             branch: codex/add-minecraft-versions
             title: Add new Minecraft releases with Forge support
-
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: master
-          persist-credentials: false
-
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-
-      - name: Check Forge versions
-        run: bash .github/scripts/gradle-with-retry.sh "$GRADLE_TASK" --no-daemon
-        env:
-          GRADLE_TASK: ${{ matrix.task }}
-
-      - name: Summarize results and check for changes
-        id: check
-        run: |
-          cat build/forge-report.md >> "$GITHUB_STEP_SUMMARY"
-          changes=$(git status --porcelain -- config/forge-versions.yaml)
-          if [[ -n "$changes" ]]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Open or refresh draft PR
-        if: steps.check.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v8
-        with:
-          base: master
-          branch: ${{ matrix.branch }}
-          add-paths: config/forge-versions.yaml
-          commit-message: ${{ matrix.title }}
-          title: ${{ matrix.title }}
-          body-path: build/forge-report.md
-          draft: true
-          delete-branch: true
+    uses: ./.github/workflows/forge-proposal.yml
+    with:
+      task: ${{ matrix.task }}
+      branch: ${{ matrix.branch }}
+      title: ${{ matrix.title }}

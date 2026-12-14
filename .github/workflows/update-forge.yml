@@ -1,0 +1,45 @@
+name: Update Forge versions
+
+on:
+  schedule:
+    - cron: '0 9 * * 5'
+      timezone: America/Chicago
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: update-forge-versions
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Fetch latest Forge builds
+        run: ./gradlew --no-daemon updateForgeVersions
+
+      - name: Open or refresh the Forge update PR
+        uses: peter-evans/create-pull-request@v8
+        with:
+          base: master
+          branch: codex/update-forge-versions
+          add-paths: config/forge-versions.yaml
+          commit-message: Update pinned Forge builds
+          title: Update pinned Forge builds
+          body: |
+            Updates Forge to the latest build for each configured Minecraft version.
+            Review the version changes and CI results before merging.
+          draft: true
+          delete-branch: true

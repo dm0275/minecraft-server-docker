@@ -1,0 +1,9 @@
+// CodeQL requires Kotlin 1.8 or later. Use a compatible compiler only for analysis,
+// keeping the Gradle 7.5 build logic on its existing Kotlin version.
+settingsEvaluated { settings ->
+    settings.pluginManagement.resolutionStrategy.eachPlugin {
+        if (requested.id.id == "org.jetbrains.kotlin.jvm") {
+            useVersion("1.9.25")
+        }
+    }
+}

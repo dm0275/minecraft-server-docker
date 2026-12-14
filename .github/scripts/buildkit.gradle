@@ -1,0 +1,21 @@
+// CI-only BuildKit options. The first tag is the stable, version-specific image.
+// Never write shared cache from a pull request or use the floating latest tag.
+allprojects {
+    tasks.withType(Exec).configureEach {
+        if (name == System.getenv('GRADLE_TASK')) {
+            doFirst {
+                def command = commandLine.toList()
+                assert command.take(3) == ['docker', 'buildx', 'build']
+                assert command.contains('-t') && command.last() == '.'
+                def image = command[command.indexOf('-t') + 1]
+                def options = System.getenv('FRESH_BUILD') == 'true' ?
+                    ['--pull', '--no-cache'] : ['--cache-from', "type=registry,ref=${image}".toString()]
+                if (command.contains('--push')) {
+                    options += ['--cache-to', 'type=inline']
+                }
+                command.addAll(command.size() - 1, options)
+                setCommandLine(command)
+            }
+        }
+    }
+}

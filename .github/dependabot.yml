@@ -9,9 +9,8 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: gradle
-    directories:
-      - /
-      - /buildSrc
+    # The root Gradle scan already includes buildSrc.
+    directory: /
     schedule:
       interval: weekly
     groups:

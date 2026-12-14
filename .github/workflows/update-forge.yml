@@ -42,7 +42,9 @@ jobs:
           cache: gradle
 
       - name: Check Forge versions
-        run: ./gradlew --no-daemon ${{ matrix.task }}
+        run: bash .github/scripts/gradle-with-retry.sh "$GRADLE_TASK" --no-daemon
+        env:
+          GRADLE_TASK: ${{ matrix.task }}
 
       - name: Summarize results and check for changes
         id: check

@@ -19,7 +19,8 @@ object Utils {
         return config.serverList
     }
 
-    fun convertToJson(value: Any): String {
-        return gson.toJson(value, TaskMatrix::class.java)
+    fun convertToJson(value: TaskMatrix): String {
+        val plan = System.getenv("IMAGE_PLAN_DIR")?.let { ImagePlan.filter(value, File(it)) }
+        return gson.toJson(plan ?: value)
     }
 }

@@ -1,24 +1,45 @@
-# This is a basic workflow to help you get started with Actions
 name: Publish
 
-# Controls when the workflow will run
 on:
-  # Allows you to run this workflow manually from the Actions tab
+  schedule:
+    - cron: '17 3 * * 0'
+      timezone: America/Chicago
   workflow_dispatch:
+    inputs:
+      images:
+        description: 'all or comma-separated image IDs, e.g. forge-1.18.2,vanilla-1.21.1'
+        default: all
+        type: string
+        required: true
 
   push:
     branches:
       - master
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+permissions:
+  contents: read
+
+# Serialize automatic and manual publishes so partial runs cannot race the baseline.
+concurrency:
+  group: publish-images
+  cancel-in-progress: false
+
 jobs:
   setup:
+    permissions:
+      contents: read
+      actions: read
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.dataStep.outputs.matrix }}
+      count: ${{ steps.dataStep.outputs.count }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
@@ -26,23 +47,31 @@ jobs:
       - name: Generate publish matrix
         id: dataStep
         run: bash .github/scripts/setup-matrix.sh setupPush
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGES: ${{ inputs.images }}
 
   publish:
     needs: setup
+    if: needs.setup.outputs.count != '0'
+    environment: docker-production
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
       - name: Publish image
-        run: bash .github/scripts/gradle-with-retry.sh "$GRADLE_TASK"
+        run: bash .github/scripts/gradle-with-retry.sh "$GRADLE_TASK" --init-script "$GITHUB_WORKSPACE/.github/scripts/buildkit.gradle"
         env:
           GRADLE_TASK: ${{ matrix.task }}
+          FRESH_BUILD: ${{ github.event_name != 'push' }}
           DOCKER_USERNAME: ${{ secrets.dockerUsername }}
           DOCKER_TOKEN: ${{ secrets.dockerToken }}

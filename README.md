@@ -140,9 +140,21 @@ CI compares the PR test merge with its base commit. The Publish workflow compare
 
 The job summary lists selections and reasons. Removing an entry leaves existing registry tags intact. When the plan is empty, CI still requires successful setup and an intentional matrix skip. Publish skips the production approval and image jobs.
 
-Regular builds can reuse BuildKit layers from each image's version tag. Published images include inline cache metadata. **Every Sunday at 3:17 AM Chicago time**, Publish requests a full refresh with `--pull --no-cache` to pick up upstream changes. All publishing still requires approval through `docker-production`.
+Regular builds can reuse BuildKit layers from each image's version tag. Published images include inline cache metadata. **Every Sunday at 3:17 AM Chicago time**, Publish requests a full refresh with `--pull --no-cache` to pick up upstream changes.
 
 To force a fresh build, run **Actions → Publish → Run workflow** on `master`. Set `images` to `all` or use comma-separated IDs such as `forge-1.18.2,vanilla-1.21.1,fabric-1.20.1`. Local `setupBuild` and `setupPush` tasks still generate the full matrix by default.
+
+### Publish approvals
+
+The [publish policy](.github/scripts/publish_policy.py) checks GitHub account IDs and merged PR records. Commit author and committer names cannot authorize a release.
+
+- Routine version updates can publish automatically when `@dm0275` triggers the push and merged every pending PR. This includes PRs opened by bots or contributors. Owner-initiated manual runs also qualify.
+- Scheduled runs, other accounts, and changes outside the three version files, `README.md`, `.gitignore` and `docker-compose.yml` require approval. This includes workflow, Gradle, Dockerfile and script changes.
+- The policy looks back to the latest successful run that actually published an image, including a manual publish. Empty runs cannot clear a pending review. If the policy cannot verify the history within ten successful runs or ten pending merges, it requests review.
+
+For a review, check the policy summary and pending changes, then approve `docker-publish-review` once for the run. The workflow verifies the approval before starting the image jobs.
+
+Both environments must be restricted to the `master` branch. Keep `docker-publish-review` secret-free with `@dm0275` as required reviewer and administrator bypass disabled. Only `docker-production` holds the Docker credentials. Removing its blanket reviewer after this workflow is on `master` enables automatic publishing. Any workflow on `master` can then request those credentials, so review changes to workflows and build code before merging.
 
 ### Update Forge Versions
 

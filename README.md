@@ -140,9 +140,15 @@ CI compares the PR test merge with its base commit. The Publish workflow compare
 
 The job summary lists selections and reasons. Removing an entry leaves existing registry tags intact. When the plan is empty, CI still requires successful setup and an intentional matrix skip. Publish skips the production approval and image jobs.
 
-Regular builds can reuse BuildKit layers from each image's version tag. Published images include inline cache metadata. **Every Sunday at 3:17 AM Chicago time**, Publish requests a full refresh with `--pull --no-cache` to pick up upstream changes. All publishing still requires approval through `docker-production`.
+Regular builds can reuse BuildKit layers from each image's version tag. Published images include inline cache metadata. **Every Sunday at 3:17 AM Chicago time**, Publish requests a full refresh with `--pull --no-cache` to pick up upstream changes.
 
 To force a fresh build, run **Actions → Publish → Run workflow** on `master`. Set `images` to `all` or use comma-separated IDs such as `forge-1.18.2,vanilla-1.21.1,fabric-1.20.1`. Local `setupBuild` and `setupPush` tasks still generate the full matrix by default.
+
+### Publish approvals
+
+The Publish workflow summarizes the selected images and any review requirements in GitHub Actions. If a run is waiting for approval, open **Review deployments** and check the pending changes and image list before approving the release.
+
+Keep registry credentials in the production environment. Review jobs do not need access to them.
 
 ### Update Forge Versions
 

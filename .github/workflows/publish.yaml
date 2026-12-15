@@ -51,9 +51,55 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IMAGES: ${{ inputs.images }}
 
-  publish:
+  policy:
     needs: setup
     if: needs.setup.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      decision: ${{ steps.policy.outputs.decision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check who authorized the release and what changed
+        id: policy
+        run: python3 .github/scripts/publish_policy.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  review:
+    needs: policy
+    if: needs.policy.outputs.decision == 'review'
+    environment: docker-publish-review
+    permissions:
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      # GitHub can recreate a deleted environment without protection rules.
+      - name: Verify the owner's approval for this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e 'any(.[]; .state == "approved" and .user.id == 13422331 and
+              any(.environments[]; .name == "docker-publish-review"))'
+
+  publish:
+    needs: [setup, policy, review]
+    # A skipped review is valid only for an explicit automatic decision.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/master' &&
+      needs.setup.result == 'success' && needs.setup.outputs.count != '0' &&
+      needs.policy.result == 'success' &&
+      ((needs.policy.outputs.decision == 'automatic' && needs.review.result == 'skipped') ||
+       (needs.policy.outputs.decision == 'review' && needs.review.result == 'success'))
     environment: docker-production
     runs-on: ubuntu-latest
     strategy:

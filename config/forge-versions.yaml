@@ -68,13 +68,13 @@ serverList:
     forgeVersion: 63.0.2
   - version: 26.1.2
     javaVersion: 25
-    forgeVersion: 64.1.6
+    forgeVersion: 64.1.7
   - version: '26.2'
     javaVersion: 25
-    forgeVersion: 65.1.8
+    forgeVersion: 65.1.9
   - version: '26.3'
     javaVersion: 25
-    forgeVersion: 66.1.11
+    forgeVersion: 66.1.12
   - version: '26.4'
     javaVersion: 25
-    forgeVersion: 67.0.4
+    forgeVersion: 67.0.7

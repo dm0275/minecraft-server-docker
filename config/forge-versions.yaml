@@ -78,3 +78,6 @@ serverList:
   - version: '26.4'
     javaVersion: 25
     forgeVersion: 67.0.4
+  - version: 26.4.1
+    javaVersion: 25
+    forgeVersion: 68.0.0

@@ -3,6 +3,7 @@ package com.fussionlabs
 import com.fussionlabs.data.ServerConfig
 import org.junit.Assert.*
 import org.junit.Test
+import java.nio.file.Files
 
 class ImagePlanTest {
     private val forge = ServerConfig("17", "1.20.1", forgeVersion = "47.4.28")
@@ -67,6 +68,34 @@ class ImagePlanTest {
             plan(requested = "forge-26.1, fabric-1.20.1", prefix = "push"))
         assertThrows(IllegalArgumentException::class.java) { plan(requested = "forge-26.1,missing") }
         assertThrows(IllegalArgumentException::class.java) { plan(requested = "") }
+    }
+
+    @Test fun partialPublishRetriesOnlyOutstandingInputsAndScheduledRefreshes() {
+        val directory = Files.createTempDirectory("publish-plan").toFile()
+        try {
+            val pushes = tasks.map { "push$it" }
+            for (sha in listOf("old", "new")) {
+                val snapshot = directory.resolve(sha)
+                snapshot.resolve("config").mkdirs()
+                snapshot.resolve("paths").writeText(if (sha == "old") "files/entrypoint.sh\u0000" else "")
+                for ((family, servers) in images) {
+                    Utils.mapper.writeValue(snapshot.resolve("config/$family-versions.yaml"), mapOf("serverList" to servers))
+                }
+            }
+            fun selected() = ImagePlan.selectPublished(pushes, images, directory).map { it.task }
+            val baselines = directory.resolve("baselines.json")
+            baselines.writeText(Utils.gson.toJson(pushes.associateWith { if (it == pushes.first()) "old" else "new" }))
+            assertEquals(listOf(pushes.first()), selected())
+
+            baselines.writeText(Utils.gson.toJson(pushes.drop(1).associateWith { "new" }))
+            assertEquals(listOf(pushes.first()), selected())
+            baselines.writeText(Utils.gson.toJson(pushes.associateWith { "new" }))
+            assertTrue(selected().isEmpty())
+            directory.resolve("refresh.json").writeText(Utils.gson.toJson(mapOf(pushes.last() to "Base digest changed")))
+            assertEquals(listOf(pushes.last()), selected())
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     @Test fun malformedInputCannotBeSilentlySkipped() {

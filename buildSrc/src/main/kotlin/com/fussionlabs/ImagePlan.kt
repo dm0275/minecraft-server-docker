@@ -59,17 +59,52 @@ object ImagePlan {
         return selected
     }
 
+    private fun readMap(file: File): Map<String, String> =
+        Utils.mapper.readTree(file).fields().asSequence().associate { it.key to it.value.asText() }
+
+    private fun compare(
+        tasks: List<String>, current: Map<String, List<ServerConfig>>, directory: File
+    ): List<Selection> {
+        val paths = File(directory, "paths").readText().split('\u0000').filter { it.isNotEmpty() }.toSet()
+        val previous = current.mapValues { (family, _) ->
+            Utils.readConfig(File(directory, "config/$family-versions.yaml"))
+        }
+        return select(tasks, current, previous, paths, "changed")
+    }
+
+    // Compare each distinct revision once, then take only the results for
+    // images whose last successful publish actually used that revision.
+    internal fun selectPublished(
+        tasks: List<String>, current: Map<String, List<ServerConfig>>, directory: File
+    ): List<Selection> {
+        val baselines = readMap(File(directory, "baselines.json"))
+        val refresh = File(directory, "refresh.json").takeIf { it.exists() }?.let(::readMap).orEmpty()
+        val inventory = select(tasks, current, emptyMap(), emptySet(), "all")
+        val comparisons = baselines.values.distinct().associateWith { sha ->
+            compare(tasks, current, File(directory, sha)).associateBy { it.task }
+        }
+        return inventory.mapNotNull { image ->
+            val sha = baselines[image.task]
+            if (sha == null) image.copy(reason = "No usable successful publish")
+            else comparisons.getValue(sha)[image.task]
+                ?: refresh[image.task]?.let { image.copy(reason = it) }
+        }
+    }
+
     fun filter(matrix: TaskMatrix, directory: File): TaskMatrix {
         val requested = File(directory, "selection").readText().trim()
-        val paths = File(directory, "paths").readText().split('\u0000').filter { it.isNotEmpty() }.toSet()
         val current = loaders.associate { loader ->
             val family = loader.lowercase()
             family to Utils.readConfig(File("config/$family-versions.yaml"))
         }
-        val previous = if (requested == "changed") current.mapValues { (family, _) ->
-            Utils.readConfig(File(directory, "config/$family-versions.yaml"))
-        } else emptyMap()
-        val rows = select(matrix.include.map { it.task }, current, previous, paths, requested)
+        val tasks = matrix.include.map { it.task }
+        val rows = if (requested == "per-image") {
+            selectPublished(tasks, current, directory)
+        } else if (requested == "changed") {
+            compare(tasks, current, directory)
+        } else {
+            select(tasks, current, emptyMap(), emptySet(), requested)
+        }
         val chosen = rows.map { it.task }.toSet()
         val total = matrix.include.size
         File(directory, "summary.md").writeText(buildString {

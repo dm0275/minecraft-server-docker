@@ -129,7 +129,9 @@ buildVanilla1.19.3 - Build Minecraft server v1.19.3 image
 
 ### Selecting Docker images in GitHub Actions
 
-CI compares the PR test merge with its base commit. The Publish workflow compares `master` with the last successful push or scheduled Publish run. A failed run or targeted manual publish does not advance that baseline. When the base commit is unavailable, the planner selects every image.
+CI compares the PR test merge with its base commit. On pushes and scheduled runs, Publish compares each image with the commit from **that image’s most recent successful publish job** on `master`. For example, if 37 jobs succeed and one is canceled, the 37 keep their new baselines. The remaining image still uses its previous successful commit. A targeted manual publish updates only the requested images that succeed.
+
+The planner checks the 100 most recent Publish runs on `master`, including earlier attempts of reruns. If an image has no usable history in that window, the planner selects it. A failed GitHub history request stops setup.
 
 | Input that changed | Images selected |
 | --- | --- |
@@ -140,9 +142,11 @@ CI compares the PR test merge with its base commit. The Publish workflow compare
 
 The job summary lists selections and reasons. Removing an entry leaves existing registry tags intact. When the plan is empty, CI still requires successful setup and an intentional matrix skip. Publish skips the production approval and image jobs.
 
-Regular builds can reuse BuildKit layers from each image's version tag. Published images include inline cache metadata. **Every Sunday at 3:17 AM Chicago time**, Publish requests a full refresh with `--pull --no-cache` to pick up upstream changes.
+**Every Sunday at 3:17 AM Chicago time**, Publish also checks the Docker Hub manifest digest for each distinct base tag. It selects images whose last successful build used a different digest or has no recoverable digest. All three loaders currently use `ubuntu:22.04`, so an Ubuntu update can affect every image. Changes to packages or downloads alone do not change the base digest.
 
-To force a fresh build, run **Actions → Publish → Run workflow** on `master`. Set `images` to `all` or use comma-separated IDs such as `forge-1.18.2,vanilla-1.21.1,fabric-1.20.1`. Local `setupBuild` and `setupPush` tasks still generate the full matrix by default.
+The publish step records its base in its step name and pins the build to that digest, even if the tag moves while approval is pending. For older jobs the planner reads the resolved `FROM` digest from BuildKit logs. Pushes can reuse registry cache layers. Scheduled and manual builds use `--pull --no-cache`.
+
+To force a fresh build, run **Actions → Publish → Run workflow** on `master`. Leave `images` set to **`all`** for a full rebuild, or enter comma-separated IDs such as `forge-1.18.2,vanilla-1.21.1,fabric-1.20.1`. Local `setupBuild` and `setupPush` tasks still generate the full matrix by default.
 
 ### Publish approvals
 

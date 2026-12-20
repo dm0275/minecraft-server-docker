@@ -46,7 +46,7 @@ jobs:
           cache: gradle
       - name: Generate publish matrix
         id: dataStep
-        run: bash .github/scripts/setup-matrix.sh setupPush
+        run: bash .github/scripts/setup-matrix.sh
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGES: ${{ inputs.images }}
@@ -92,6 +92,7 @@ jobs:
               any(.environments[]; .name == "docker-publish-review"))'
 
   publish:
+    name: publish (${{ matrix.task }})
     needs: [setup, policy, review]
     # A skipped review is valid only for an explicit automatic decision.
     if: >-
@@ -114,10 +115,12 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: Publish image
+      - name: Publish image on ${{ matrix.base }}@${{ matrix.digest }}
         run: bash .github/scripts/gradle-with-retry.sh "$GRADLE_TASK" --init-script "$GITHUB_WORKSPACE/.github/scripts/buildkit.gradle"
         env:
           GRADLE_TASK: ${{ matrix.task }}
+          BASE_IMAGE: ${{ matrix.base }}
+          BASE_DIGEST: ${{ matrix.digest }}
           FRESH_BUILD: ${{ github.event_name != 'push' }}
           DOCKER_USERNAME: ${{ secrets.dockerUsername }}
           DOCKER_TOKEN: ${{ secrets.dockerToken }}

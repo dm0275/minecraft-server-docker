@@ -11,7 +11,11 @@ allprojects {
                 def options = System.getenv('FRESH_BUILD') == 'true' ?
                     ['--pull', '--no-cache'] : ['--cache-from', "type=registry,ref=${image}".toString()]
                 if (command.contains('--push')) {
-                    options += ['--cache-to', 'type=inline']
+                    def base = System.getenv('BASE_IMAGE')
+                    def digest = System.getenv('BASE_DIGEST')
+                    assert base && digest ==~ /sha256:[0-9a-f]{64}/
+                    options += ['--build-context', "${base}=docker-image://${base}@${digest}".toString(),
+                                '--cache-to', 'type=inline']
                 }
                 command.addAll(command.size() - 1, options)
                 setCommandLine(command)

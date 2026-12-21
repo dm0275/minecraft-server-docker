@@ -9,9 +9,9 @@ repositories {
 }
 
 dependencies {
-    implementation("com.google.code.gson:gson:2.8.6")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.14.3")
-    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.14.3")
+    implementation("com.google.code.gson:gson:2.15.0")
+    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.23.1")
+    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.23.1")
     implementation("org.yaml:snakeyaml:2.7")
     testImplementation("junit:junit:4.13.2")
 }

@@ -34,7 +34,7 @@ serverList:
     forgeVersion: 50.2.17
   - version: 1.21.1
     javaVersion: 21
-    forgeVersion: 52.1.22
+    forgeVersion: 52.1.24
   - version: 1.21.4
     javaVersion: 21
     latest: true
@@ -59,7 +59,7 @@ serverList:
     forgeVersion: 60.1.18
   - version: 1.21.11
     javaVersion: 21
-    forgeVersion: 61.2.6
+    forgeVersion: 61.2.7
   - version: '26.1'
     javaVersion: 25
     forgeVersion: 62.0.9
@@ -68,16 +68,16 @@ serverList:
     forgeVersion: 63.0.2
   - version: 26.1.2
     javaVersion: 25
-    forgeVersion: 64.1.8
+    forgeVersion: 64.1.9
   - version: '26.2'
     javaVersion: 25
-    forgeVersion: 65.1.10
+    forgeVersion: 65.1.11
   - version: '26.3'
     javaVersion: 25
-    forgeVersion: 66.1.13
+    forgeVersion: 66.1.14
   - version: '26.4'
     javaVersion: 25
     forgeVersion: 67.0.8
   - version: 26.4.1
     javaVersion: 25
-    forgeVersion: 68.0.2
+    forgeVersion: 68.0.4
